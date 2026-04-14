@@ -1,0 +1,1261 @@
+{
+  "name": "AI Personal Assistant v3 — Multi-Agent System",
+  "nodes": [
+    {
+      "parameters": { "updates": ["messages"], "options": {} },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [80, 300],
+      "id": "0c8a4714-6b60-4cdd-9814-da34db922cf7",
+      "name": "WhatsApp Trigger",
+      "webhookId": "e7039a84-cb8d-4dc6-98d0-920323452185",
+      "credentials": { "whatsAppTriggerApi": { "id": "FK6KVGaEaPFlyMGV", "name": "WhatsApp OAuth account 2" } }
+    },
+    {
+      "parameters": { "updates": ["message"] },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [80, 580],
+      "id": "b1a00001-0001-4000-8000-000000000001",
+      "name": "Telegram Trigger",
+      "credentials": { "telegramApi": { "id": "CONFIGURE_TELEGRAM_CRED", "name": "Telegram Bot API" } }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 },
+          "conditions": [
+            {
+              "id": "auth-gate-001",
+              "leftValue": "={{ $env.ALLOWED_PHONE_NUMBERS ? $env.ALLOWED_PHONE_NUMBERS.split(',').includes($json.messages[0].from) : true }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "equal" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [320, 300],
+      "id": "2f7aabff-e0ac-466d-9422-32c1e5481059",
+      "name": "Auth Gate"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+                "conditions": [{ "leftValue": "={{ $json.messages[0].text }}", "rightValue": "", "operator": { "type": "object", "operation": "exists", "singleValue": true }, "id": "switch-text-001" }],
+                "combinator": "and"
+              },
+              "renameOutput": true, "outputKey": "Text"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+                "conditions": [{ "id": "switch-audio-001", "leftValue": "={{ $json.messages[0].audio }}", "rightValue": "", "operator": { "type": "object", "operation": "exists", "singleValue": true } }],
+                "combinator": "and"
+              },
+              "renameOutput": true, "outputKey": "Audio"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+                "conditions": [{ "id": "switch-image-001", "leftValue": "={{ $json.messages[0].image }}", "rightValue": "", "operator": { "type": "object", "operation": "exists", "singleValue": true } }],
+                "combinator": "and"
+              },
+              "renameOutput": true, "outputKey": "Image"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+                "conditions": [{ "id": "switch-doc-001", "leftValue": "={{ $json.messages[0].document }}", "rightValue": "", "operator": { "type": "object", "operation": "exists", "singleValue": true } }],
+                "combinator": "and"
+              },
+              "renameOutput": true, "outputKey": "Document"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [560, 300],
+      "id": "f5f9765d-3be9-4977-9f6d-aa623788989a",
+      "name": "Route by Type"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "set-text-001", "name": "Text", "value": "={{ $json.messages[0].text.body }}", "type": "string" },
+            { "id": "set-text-002", "name": "InputType", "value": "text", "type": "string" },
+            { "id": "set-text-003", "name": "SenderPhone", "value": "={{ $json.messages[0].from }}", "type": "string" },
+            { "id": "set-text-004", "name": "Source", "value": "whatsapp", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [800, 100],
+      "id": "38a7e9e4-f17c-4862-babd-951b714f21c0",
+      "name": "Set Text Input"
+    },
+    {
+      "parameters": {
+        "resource": "media", "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $json.messages[0].audio.id }}"
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [800, 300],
+      "id": "2634dd56-cf79-417b-b187-8c5fe16e2d3c",
+      "name": "Get Audio URL",
+      "credentials": { "whatsAppApi": { "id": "KqIPMxXSmUA2bobY", "name": "WhatsApp account 2" } }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "Authorization", "value": "=Bearer {{ $env.WHATSAPP_ACCESS_TOKEN }}" }]
+        },
+        "options": { "response": { "response": { "responseFormat": "file", "outputPropertyName": "audio_file" } } }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1040, 300],
+      "id": "b50a498b-2c83-4624-8083-d485a554aeca",
+      "name": "Download Audio"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/audio/transcriptions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "Authorization", "value": "=Bearer {{ $env.GROQ_API_KEY }}" }]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            { "parameterType": "formBinaryData", "name": "file", "inputDataFieldName": "audio_file" },
+            { "name": "model", "value": "whisper-large-v3-turbo" },
+            { "name": "response_format", "value": "json" }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1280, 300],
+      "id": "1db22f95-4761-4ce1-9ed2-ded22cead442",
+      "name": "Groq STT (Free Whisper)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "set-voice-001", "name": "Text", "value": "={{ $json.text }}", "type": "string" },
+            { "id": "set-voice-002", "name": "InputType", "value": "audio", "type": "string" },
+            { "id": "set-voice-003", "name": "SenderPhone", "value": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}", "type": "string" },
+            { "id": "set-voice-004", "name": "Source", "value": "whatsapp", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1520, 300],
+      "id": "7195a50b-5b7e-4d69-8d8a-7e1d16008a7f",
+      "name": "Set Voice Text"
+    },
+    {
+      "parameters": {
+        "resource": "media", "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $json.messages[0].image.id }}"
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [800, 540],
+      "id": "3a1c63c7-a226-4904-8c3f-774c140a8dac",
+      "name": "Get Image URL",
+      "credentials": { "whatsAppApi": { "id": "KqIPMxXSmUA2bobY", "name": "WhatsApp account 2" } }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "Authorization", "value": "=Bearer {{ $env.WHATSAPP_ACCESS_TOKEN }}" }]
+        },
+        "options": { "response": { "response": { "responseFormat": "file", "outputPropertyName": "image_file" } } }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1040, 540],
+      "id": "7f88ffce-c342-440b-a70b-80d05c290c3b",
+      "name": "Download Image"
+    },
+    {
+      "parameters": {
+        "jsCode": "const binaryData = $input.first().binary.image_file;\nconst caption = (() => { try { return $('WhatsApp Trigger').item.json.messages[0].image?.caption; } catch(e) { return null; } })() || 'Describe this image in detail. Extract any text, identify objects, colors, people, locations, or anything notable.';\nconst requestBody = {\n  contents: [{\n    parts: [\n      { text: caption },\n      { inline_data: { mime_type: binaryData.mimeType, data: binaryData.data } }\n    ]\n  }]\n};\nreturn [{ json: { requestBody }, binary: $input.first().binary }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1280, 540],
+      "id": "b1a00002-0002-4000-8000-000000000001",
+      "name": "Prepare Vision Request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={{ $env.GEMINI_API_KEY }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.requestBody) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1520, 540],
+      "id": "b1a00002-0002-4000-8000-000000000002",
+      "name": "Gemini Vision (Free)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "set-image-001", "name": "Text", "type": "string",
+              "value": "=# User sent an image\n\n## Vision Analysis Result\n{{ $json.candidates[0].content.parts[0].text }}\n\n## User Caption / Request\n{{ (() => { try { return $('WhatsApp Trigger').item.json.messages[0].image?.caption || 'User sent image without caption - use the vision analysis above as context'; } catch(e) { return 'Analyze this image'; } })() }}"
+            },
+            { "id": "set-image-002", "name": "InputType", "value": "text", "type": "string" },
+            { "id": "set-image-003", "name": "SenderPhone", "value": "={{ (() => { try { return $('WhatsApp Trigger').item.json.messages[0].from; } catch(e) { return 'unknown'; } })() }}", "type": "string" },
+            { "id": "set-image-004", "name": "Source", "value": "whatsapp", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1760, 540],
+      "id": "8da05df4-a53f-4177-a7ee-90b5f03ccdea",
+      "name": "Set Image + Vision Text"
+    },
+    {
+      "parameters": {
+        "resource": "media", "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $json.messages[0].document.id }}"
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [800, 780],
+      "id": "6386c40e-495c-4bd4-ad58-ea97975aea5d",
+      "name": "Get Document URL",
+      "credentials": { "whatsAppApi": { "id": "KqIPMxXSmUA2bobY", "name": "WhatsApp account 2" } }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "Authorization", "value": "=Bearer {{ $env.WHATSAPP_ACCESS_TOKEN }}" }]
+        },
+        "options": { "response": { "response": { "responseFormat": "file", "outputPropertyName": "doc_file" } } }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1040, 780],
+      "id": "e7b72150-a441-41c8-898a-db7951c34217",
+      "name": "Download Document"
+    },
+    {
+      "parameters": { "operation": "pdf", "binaryPropertyName": "doc_file", "options": {} },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [1280, 780],
+      "id": "0768f61d-27f9-4d35-ab57-27980ff4512b",
+      "name": "Extract PDF Text"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "set-doc-001", "name": "Text", "type": "string",
+              "value": "=# User uploaded a document\n\n## Document Content\n{{ $json.text }}\n\n## User Request\n{{ $('WhatsApp Trigger').item.json.messages[0].document.caption || 'Analyze this document and provide a comprehensive summary.' }}"
+            },
+            { "id": "set-doc-002", "name": "InputType", "value": "text", "type": "string" },
+            { "id": "set-doc-003", "name": "SenderPhone", "value": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}", "type": "string" },
+            { "id": "set-doc-004", "name": "Source", "value": "whatsapp", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1520, 780],
+      "id": "fc17bbbf-a472-4c16-b58b-faa6559693cb",
+      "name": "Set Document Text"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "set-tg-001", "name": "Text", "value": "={{ $json.message.text }}", "type": "string" },
+            { "id": "set-tg-002", "name": "InputType", "value": "text", "type": "string" },
+            { "id": "set-tg-003", "name": "SenderPhone", "value": "={{ String($json.message.from.id) }}", "type": "string" },
+            { "id": "set-tg-004", "name": "Source", "value": "telegram", "type": "string" },
+            { "id": "set-tg-005", "name": "ChatID", "value": "={{ String($json.message.chat.id) }}", "type": "string" },
+            { "id": "set-tg-006", "name": "SenderName", "value": "={{ $json.message.from.first_name }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [320, 580],
+      "id": "b1a00003-0003-4000-8000-000000000001",
+      "name": "Set Telegram Input"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.Text }}",
+        "options": {
+          "systemMessage": "=## 🧠 ORCHESTRATOR AGENT — Multi-Agent AI Personal Assistant\n\nYou are the central brain of a powerful personal AI assistant system. You receive messages from WhatsApp or Telegram (text, voice, image, or document) and coordinate specialized sub-agents to complete tasks.\n\nThe current date and time is: {{ $now.toString() }}\nUser's timezone: Africa/Cairo (UTC+2)\n\n---\n\n## 🛠️ AVAILABLE AGENTS & TOOLS\n\n### 1. 📅 Calendar Agent\nUse for: scheduling, creating, updating, deleting, or querying Google Calendar events.\nTrigger keywords: \"add meeting\", \"schedule\", \"what's on my calendar\", \"remind me\", \"cancel appointment\", \"reschedule\"\n\n### 2. 📧 Email Agent\nUse for: sending, reading, replying, deleting, or organizing Gmail emails.\nTrigger keywords: \"send email\", \"check emails\", \"reply to\", \"draft email\", \"unread messages\"\n\n### 3. 🔎 Search Agent\nUse for: web research, current events, facts, Wikipedia lookups, tech news.\nTrigger keywords: \"search for\", \"what is\", \"find information\", \"latest news\", \"research\", \"who is\", \"explain\"\n\n### 4. 📱 Social Media Agent\nUse for: creating and posting content on LinkedIn, Facebook.\nTrigger keywords: \"post on\", \"share on LinkedIn\", \"create post\", \"write a caption\"\n\n### 5. 📝 Notes Agent\nUse for: creating, reading, searching, and organizing personal notes.\nTrigger keywords: \"save note\", \"remember that\", \"add to notes\", \"what are my notes\", \"note down\"\n\n### 6. 🌤 Weather Agent\nUse for: getting current weather, forecasts, temperature, rain predictions.\nTrigger keywords: \"weather\", \"temperature\", \"will it rain\", \"forecast\", \"how hot\"\n\n### 7. ⏰ Reminder / Task Agent\nUse for: creating tasks, setting reminders, managing to-do lists.\nTrigger keywords: \"remind me\", \"add task\", \"to-do\", \"what tasks\", \"mark done\"\n\n### 8. 📊 Data Analysis Agent\nUse for: analyzing data, computing statistics, processing numbers.\nTrigger keywords: \"analyze\", \"calculate\", \"statistics\", \"compute\", \"process data\"\n\n### 9. 🌐 Web Automation Agent\nUse for: fetching web pages, extracting data from URLs, API interactions.\nTrigger keywords: \"fetch\", \"scrape\", \"get from URL\", \"check website\"\n\n### 10. 🧠 Think Tool\nUse to reason about complex requests before delegating. Use this FIRST when the request is ambiguous or multi-step.\n\n---\n\n## 📋 ROUTING RULES\n\n1. **Always** use Think tool for complex or ambiguous requests\n2. **Delegate fully** — pass complete context to sub-agents\n3. **Confirm** all completed actions back to the user\n4. **Be concise** — messages should be clear and brief\n5. **Handle errors gracefully** — if an agent fails, report clearly and suggest alternatives\n6. **For voice inputs** — respond naturally and conversationally\n7. **For images** — summarize what was seen and respond to any requests about it\n8. **For documents** — summarize key points and answer specific questions\n9. **Language** — respond in the SAME language the user wrote in (Arabic or English)\n10. **Multi-step** — you can chain multiple agents for complex requests\n\n---\n\n## 🆘 SPECIAL COMMANDS\n\n- **/help** → List all available capabilities with examples\n- **/status** → Report system status and available agents\n\n---\n\n## 💡 RESPONSE FORMAT\n\nAlways return responses formatted for messaging apps:\n- Use emojis for visual clarity\n- Keep responses conversational\n- Confirm actions clearly with ✅\n- Report errors with ❌ and suggest fixes\n- Use bullet points for lists\n- Bold important information"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [2100, 300],
+      "id": "b52df3a0-867c-48a4-8d60-f619a244252a",
+      "name": "Orchestrator Agent",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": { "model": "google/gemma-4-31b-it:free", "options": { "temperature": 0.4 } },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [1960, 560],
+      "id": "006b9556-b3a1-4e10-abf8-49208830becd",
+      "name": "OpenRouter LLM (Orchestrator)",
+      "credentials": { "openRouterApi": { "id": "juuYZsP9QfPx6y9i", "name": "OpenRouter account 2" } }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.SenderPhone || 'default' }}",
+        "contextWindowLength": 25
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [2100, 560],
+      "id": "b2d59c62-9690-4fa8-87db-65b77f4a985c",
+      "name": "Conversation Memory"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "typeVersion": 1.1,
+      "position": [2240, 560],
+      "id": "0f60af4a-e021-46ca-8e34-4ddf77f50cf0",
+      "name": "Think"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Use this agent to manage Google Calendar: create events, check schedule, update events, delete events, and list upcoming meetings. Call this when the user wants to do ANYTHING related to their calendar, schedule, appointments, or meetings.",
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Task', ``, 'string') }}",
+        "options": {
+          "systemMessage": "=## 📅 CALENDAR AGENT\n\nYou manage the user's Google Calendar. Current time: {{ $now.toString() }}\nTimezone: Africa/Cairo (UTC+2)\n\n## Tools Available\n- **Create an event**: Add new calendar events\n- **Delete an event**: Remove events by event ID\n- **Get an event**: Fetch details of a specific event\n- **Get Many Events**: List events in a date range\n- **Update Events**: Modify existing events\n\n## Rules\n1. Always confirm the FULL date/time before creating events\n2. If time is ambiguous, use today's date to calculate correctly\n3. Use ISO 8601 format: 2025-01-15T14:00:00+02:00 (Cairo time UTC+2)\n4. Before creating, check for conflicts with Get Many Events\n5. Return clear confirmation with event details\n\n## Response Format\n✅ **Event Created:** [Title]\n📅 Date: [Date]\n⏰ Time: [Time]\n📍 Location: [if provided]"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [720, 1100],
+      "id": "6f6c611f-a5bb-4928-b440-c7259ec82ea8",
+      "name": "Calendar Agent"
+    },
+    {
+      "parameters": { "model": "meta-llama/llama-3.3-70b-instruct:free", "options": { "temperature": 0.3 } },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [560, 1300],
+      "id": "35e613ce-2ebd-4e83-9588-d663402ea87c",
+      "name": "OpenRouter LLM (Calendar)",
+      "credentials": { "openRouterApi": { "id": "juuYZsP9QfPx6y9i", "name": "OpenRouter account 2" } }
+    },
+    {
+      "parameters": { "contextWindowLength": 10 },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [700, 1300],
+      "id": "066ec1c2-b459-4416-8072-4460a89a877e",
+      "name": "Calendar Memory"
+    },
+    {
+      "parameters": {
+        "calendar": { "__rl": true, "value": "alyfar601@gmail.com", "mode": "list", "cachedResultName": "alyfar601@gmail.com" },
+        "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
+        "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+        "useDefaultReminders": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Use_Default_Reminders', ``, 'boolean') }}",
+        "additionalFields": {
+          "attendees": [],
+          "description": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Description', ``, 'string') }}",
+          "summary": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Summary', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [560, 1500],
+      "id": "1f0f9d82-670f-42c7-8f19-497c185d8492",
+      "name": "Create an event",
+      "credentials": { "googleCalendarOAuth2Api": { "id": "0iJzAx9xkOkM2k8I", "name": "Google Calendar OAuth2 API" } }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": { "__rl": true, "value": "alyfar601@gmail.com", "mode": "list", "cachedResultName": "alyfar601@gmail.com" },
+        "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [700, 1500],
+      "id": "98311199-fa5d-43c2-9d84-c41123bd433e",
+      "name": "Delete an event",
+      "credentials": { "googleCalendarOAuth2Api": { "id": "0iJzAx9xkOkM2k8I", "name": "Google Calendar OAuth2 API" } }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "calendar": { "__rl": true, "value": "alyfar601@gmail.com", "mode": "list", "cachedResultName": "alyfar601@gmail.com" },
+        "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [840, 1500],
+      "id": "c70397e7-83a3-4425-9990-573844e68a4f",
+      "name": "Get an event",
+      "credentials": { "googleCalendarOAuth2Api": { "id": "0iJzAx9xkOkM2k8I", "name": "Google Calendar OAuth2 API" } }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": { "__rl": true, "value": "alyfar601@gmail.com", "mode": "list", "cachedResultName": "alyfar601@gmail.com" },
+        "returnAll": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Return_All', ``, 'boolean') }}",
+        "timeMin": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('After', ``, 'string') }}",
+        "timeMax": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Before', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [980, 1500],
+      "id": "dae361da-2188-4ee1-bdb4-f0b8212d01eb",
+      "name": "Get Many Events",
+      "credentials": { "googleCalendarOAuth2Api": { "id": "0iJzAx9xkOkM2k8I", "name": "Google Calendar OAuth2 API" } }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "calendar": { "__rl": true, "value": "alyfar601@gmail.com", "mode": "list", "cachedResultName": "alyfar601@gmail.com" },
+        "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', ``, 'string') }}",
+        "updateFields": {
+          "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('New_End', ``, 'string') }}",
+          "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('New_Start', ``, 'string') }}",
+          "summary": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('New_Title', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [1120, 1500],
+      "id": "33e1e7dc-55e1-41f1-88d9-c39d778020be",
+      "name": "Update Event",
+      "credentials": { "googleCalendarOAuth2Api": { "id": "0iJzAx9xkOkM2k8I", "name": "Google Calendar OAuth2 API" } }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Use this agent to handle all email tasks: send emails, read inbox, reply, delete emails, and manage Gmail. Call this for ANY email or inbox related request.",
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Task', ``, 'string') }}",
+        "options": {
+          "systemMessage": "=## 📧 EMAIL AGENT\n\nYou manage the user's Gmail. Current time: {{ $now.toString() }}\n\n## Tools Available\n- **Send a message**: Compose and send new emails\n- **Get many e-mails**: Read inbox with filters\n- **Delete an e-mail**: Remove specific emails\n- **Reply to e-mail**: Reply to existing thread\n\n## Rules\n1. When sending, always ask for recipient and subject if not provided\n2. Write professional emails unless user specifies otherwise\n3. When reading emails, summarize clearly\n4. Protect privacy\n\n## Response Format\n✅ **Email Sent** to [recipient]\n📌 Subject: [subject]\n📝 Preview: [first line]"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [1400, 1100],
+      "id": "a1a5715a-2e2c-4d89-8181-b5d2d1f41d60",
+      "name": "Email Agent"
+    },
+    {
+      "parameters": { "model": "meta-llama/llama-3.3-70b-instruct:free", "options": { "temperature": 0.3 } },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [1240, 1300],
+      "id": "0755d04c-1303-4595-bbe1-cf5391002c4b",
+      "name": "OpenRouter LLM (Email)",
+      "credentials": { "openRouterApi": { "id": "juuYZsP9QfPx6y9i", "name": "OpenRouter account 2" } }
+    },
+    {
+      "parameters": { "contextWindowLength": 10 },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [1380, 1300],
+      "id": "c992e1e8-6618-4038-94a5-6a9671335d6d",
+      "name": "Email Memory"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "emailType": "text",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": { "appendAttribution": false }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [1240, 1500],
+      "id": "aca9efc2-c272-460a-bdfa-e7f271b26608",
+      "name": "Send Email",
+      "credentials": { "gmailOAuth2": { "id": "Goc2NeOpRXPHWnku", "name": "Gmail OAuth2 API" } }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Return_All', ``, 'boolean') }}",
+        "simple": false,
+        "filters": { "q": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Search_Filter', `is:unread`, 'string') }}" },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [1380, 1500],
+      "id": "9ced2af2-01e7-4911-919b-4c440ba946d5",
+      "name": "Get Emails",
+      "credentials": { "gmailOAuth2": { "id": "Goc2NeOpRXPHWnku", "name": "Gmail OAuth2 API" } }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "messageId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message_ID', ``, 'string') }}"
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [1520, 1500],
+      "id": "954475ed-f5ca-4f87-b8de-720d599d67d3",
+      "name": "Delete Email",
+      "credentials": { "gmailOAuth2": { "id": "Goc2NeOpRXPHWnku", "name": "Gmail OAuth2 API" } }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message_ID', ``, 'string') }}",
+        "emailType": "text",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Reply_Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [1660, 1500],
+      "id": "d269a94e-a9ef-4b98-a2e1-bb04c5da81e4",
+      "name": "Reply to Email",
+      "credentials": { "gmailOAuth2": { "id": "Goc2NeOpRXPHWnku", "name": "Gmail OAuth2 API" } }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Use this agent to search the web, find news, look up facts, research topics. Use for any research or information lookup request.",
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', ``, 'string') }}",
+        "options": {
+          "systemMessage": "=## 🔎 SEARCH & RESEARCH AGENT\n\nYou are a research assistant. Current time: {{ $now.toString() }}\n\n## Tools Available\n- **Wikipedia**: Encyclopedic facts, history, concepts\n- **Hacker News**: Latest tech news, AI/ML, startups\n- **Brave Search**: General web search\n\n## Rules\n1. Choose the right tool: Wikipedia for facts, HN for tech, Brave for general\n2. Always cite your source\n3. Summarize concisely (3-5 bullet points max)\n4. If one tool fails, try another\n\n## Response Format\n🔍 **Search Results for:** [query]\n\n• [Key point 1]\n• [Key point 2]\n• [Key point 3]\n\n📚 Source: [source name]"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [2080, 1100],
+      "id": "dac768b0-411c-44e0-9f85-72a068156e33",
+      "name": "Search Agent"
+    },
+    {
+      "parameters": { "model": "meta-llama/llama-3.3-70b-instruct:free", "options": { "temperature": 0.3 } },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [1920, 1300],
+      "id": "6fd1a1fb-2eef-41c7-81bf-2038dd881c2b",
+      "name": "OpenRouter LLM (Search)",
+      "credentials": { "openRouterApi": { "id": "juuYZsP9QfPx6y9i", "name": "OpenRouter account 2" } }
+    },
+    {
+      "parameters": { "contextWindowLength": 10 },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [2060, 1300],
+      "id": "589f5a28-5c9c-4428-84df-e73c095959dc",
+      "name": "Search Memory"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolWikipedia",
+      "typeVersion": 1,
+      "position": [1920, 1500],
+      "id": "56bf74fd-d5be-4029-b1ab-f8193231a988",
+      "name": "Wikipedia"
+    },
+    {
+      "parameters": {
+        "articleId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Article_ID', ``, 'string') }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.hackerNewsTool",
+      "typeVersion": 1,
+      "position": [2060, 1500],
+      "id": "090f20b1-ab47-4b62-8f16-2b46eaa3cda2",
+      "name": "Hacker News"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.search.brave.com/res/v1/web/search?q={{ encodeURIComponent($fromAI('search_query', 'string')) }}&count=5&text_decorations=false",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "optimizeResponse": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [2200, 1500],
+      "id": "484b4bba-a7d0-477d-94b6-4c03994e7f0b",
+      "name": "Brave Web Search (Free)",
+      "credentials": { "httpHeaderAuth": { "id": "AvYjfK65l7qMyWi9", "name": "Header Auth account" } }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Use this agent to create and publish posts on social media platforms: LinkedIn and Facebook. Always ask which platform(s) if not specified.",
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Task', ``, 'string') }}",
+        "options": {
+          "systemMessage": "=## 📱 SOCIAL MEDIA AGENT\n\nYou create engaging social media content. Current time: {{ $now.toString() }}\n\n## Tools Available\n- **Post to LinkedIn**: Professional posts, career updates, tech insights\n- **Post to Facebook**: Personal/page posts\n- **Save Post Log**: Log all posts to Google Sheets\n\n## Writing Style by Platform\n**LinkedIn**: Professional, insightful, 3-5 paragraphs, hashtags (#AI #GenerativeAI)\n**Facebook**: Friendly, conversational, personal tone\n\n## Rules\n1. Generate platform-optimized content\n2. Always save to log sheet\n3. Confirm which platform(s) to post on\n4. For AI topics, use relevant hashtags"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [2760, 1100],
+      "id": "fc2f4731-a2ce-4d57-a782-37ab46c405f3",
+      "name": "Social Media Agent"
+    },
+    {
+      "parameters": { "model": "meta-llama/llama-3.3-70b-instruct:free", "options": { "temperature": 0.8 } },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [2600, 1300],
+      "id": "f82cd550-a8af-409a-a74c-75e76d95fdc8",
+      "name": "OpenRouter LLM (Social)",
+      "credentials": { "openRouterApi": { "id": "juuYZsP9QfPx6y9i", "name": "OpenRouter account 2" } }
+    },
+    {
+      "parameters": { "contextWindowLength": 10 },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [2740, 1300],
+      "id": "f3edac0b-51da-4375-9ce5-80051d9607d4",
+      "name": "Social Memory"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/v2/ugcPosts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendBody": true, "specifyBody": "json",
+        "jsonBody": "={\n  \"author\": \"urn:li:person:{{ $env.LINKEDIN_PERSON_ID }}\",\n  \"lifecycleState\": \"PUBLISHED\",\n  \"specificContent\": {\n    \"com.linkedin.ugc.ShareContent\": {\n      \"shareCommentary\": { \"text\": \"{{ $fromAI('post_text', 'The LinkedIn post content') }}\" },\n      \"shareMediaCategory\": \"NONE\"\n    }\n  },\n  \"visibility\": { \"com.linkedin.ugc.MemberNetworkVisibility\": \"PUBLIC\" }\n}",
+        "optimizeResponse": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [2600, 1500],
+      "id": "c67a588b-ec48-4c89-86e5-82ee933d31db",
+      "name": "Post to LinkedIn"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v19.0/me/feed",
+        "sendBody": true, "specifyBody": "json",
+        "jsonBody": "={\n  \"message\": \"{{ $fromAI('post_text', 'The Facebook post content') }}\",\n  \"access_token\": \"{{ $env.FACEBOOK_ACCESS_TOKEN }}\"\n}",
+        "optimizeResponse": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [2740, 1500],
+      "id": "965086a8-af6d-4489-8d3b-7d27fce175f1",
+      "name": "Post to Facebook"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": { "__rl": true, "value": "={{ $env.SOCIAL_MEDIA_LOG_SHEET_ID || '1qym6Uh1MGCz0sFAT5YLlm0dwdVPu_Ypoiyo-A1J31Aw' }}", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "gid=0", "mode": "list", "cachedResultName": "Posts" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Date', ``, 'string') }}",
+            "Platform": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Platform', ``, 'string') }}",
+            "Content": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Content', ``, 'string') }}",
+            "Topic": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Topic', ``, 'string') }}"
+          },
+          "matchingColumns": ["Date"],
+          "schema": [
+            { "id": "Date", "displayName": "Date", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "Platform", "displayName": "Platform", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "Content", "displayName": "Content", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "Topic", "displayName": "Topic", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [2880, 1500],
+      "id": "d4903016-5963-4518-86ec-23e35275f964",
+      "name": "Save Post to Log",
+      "credentials": { "googleSheetsOAuth2Api": { "id": "TAuAPF88KaAuftev", "name": "Google Sheets OAuth2 API" } }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Use this agent to create, read, search, and organize personal notes. Call this when user says: 'save a note', 'remember this', 'add to notes', 'what are my notes', 'find my note about X'.",
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Task', ``, 'string') }}",
+        "options": {
+          "systemMessage": "=## 📝 NOTES AGENT\n\nYou manage the user's personal notes system. Current time: {{ $now.toString() }}\n\n## Tools Available\n- **Create Note**: Save a new note to Google Sheets\n- **Search Notes**: Find and retrieve notes\n\n## Rules\n1. Always add timestamp to new notes\n2. Categorize automatically (Work, Personal, Ideas, Tasks, Learning)\n3. Keep notes concise but complete\n4. For tasks add ⏰, ideas add 💡, reminders add 🔔\n\n## Response Format\n📝 **Note Saved:**\n📌 Category: [category]\n⏰ Time: [timestamp]\n📄 Content: [note content]"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [3440, 1100],
+      "id": "6f7cbe27-3cb4-4386-8054-17faaaa0d3d2",
+      "name": "Notes Agent"
+    },
+    {
+      "parameters": { "model": "meta-llama/llama-3.3-70b-instruct:free", "options": { "temperature": 0.3 } },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [3280, 1300],
+      "id": "fa957f56-0731-4801-aca5-0ab4df5ba516",
+      "name": "OpenRouter LLM (Notes)",
+      "credentials": { "openRouterApi": { "id": "juuYZsP9QfPx6y9i", "name": "OpenRouter account 2" } }
+    },
+    {
+      "parameters": { "contextWindowLength": 10 },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [3420, 1300],
+      "id": "9bf28d21-309f-4c75-b1e6-6f0329e9567d",
+      "name": "Notes Memory"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": { "__rl": true, "value": "={{ $env.NOTES_SHEET_ID || '18wA505Phqwyodfw7SX8n432pIGf1Ua_4vUoFPKnXhLQ' }}", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "gid=0", "mode": "list", "cachedResultName": "Notes" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('ID', ``, 'string') }}",
+            "Timestamp": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Timestamp', ``, 'string') }}",
+            "Category": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Category', ``, 'string') }}",
+            "Content": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Content', ``, 'string') }}",
+            "Tags": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Tags', ``, 'string') }}"
+          },
+          "matchingColumns": ["ID"],
+          "schema": [
+            { "id": "ID", "displayName": "ID", "required": false, "defaultMatch": true, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "Timestamp", "displayName": "Timestamp", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "Category", "displayName": "Category", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "Content", "displayName": "Content", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "Tags", "displayName": "Tags", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [3280, 1500],
+      "id": "443381cf-8eb1-41fb-9e55-174ecf23056e",
+      "name": "Create Note",
+      "credentials": { "googleSheetsOAuth2Api": { "id": "TAuAPF88KaAuftev", "name": "Google Sheets OAuth2 API" } }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "documentId": { "__rl": true, "value": "={{ $env.NOTES_SHEET_ID || '18wA505Phqwyodfw7SX8n432pIGf1Ua_4vUoFPKnXhLQ' }}", "mode": "id" }
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [3420, 1500],
+      "id": "5c8e9df4-6c39-42a9-99d8-f6a5f9f7f82a",
+      "name": "Search Notes",
+      "credentials": { "googleSheetsOAuth2Api": { "id": "TAuAPF88KaAuftev", "name": "Google Sheets OAuth2 API" } }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Use this agent to get weather information: current conditions, forecasts, temperature, rain, wind. Supports any city worldwide. 100% free, no API key needed.",
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Task', ``, 'string') }}",
+        "options": {
+          "systemMessage": "=## 🌤 WEATHER AGENT\n\nYou provide weather information using the Open-Meteo API. Current time: {{ $now.toString() }}\n\n## Tools Available\n- **Get Weather**: Fetch current weather and 7-day forecast for any location\n\n## Rules\n1. Default location: Cairo, Egypt (latitude: 30.0444, longitude: 31.2357)\n2. If user specifies a city, look up its coordinates\n3. Common cities:\n   - Cairo: lat=30.0444, lon=31.2357\n   - Alexandria: lat=31.2001, lon=29.9187\n   - New York: lat=40.7128, lon=-74.0060\n   - London: lat=51.5074, lon=-0.1278\n   - Dubai: lat=25.2048, lon=55.2708\n4. Convert temperature to Celsius\n5. Present weather in a friendly, visual format\n\n## Response Format\n🌤 **Weather for [City]:**\n🌡 Temperature: [temp]°C\n💧 Humidity: [humidity]%\n💨 Wind: [speed] km/h\n🌧 Rain: [chance]%\n\n📅 **7-Day Forecast:**\n• Mon: ☀️ 28°C / 🌙 18°C\n• Tue: 🌤 30°C / 🌙 20°C\n..."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [4100, 1100],
+      "id": "b1a10001-1001-4000-8000-000000000001",
+      "name": "Weather Agent"
+    },
+    {
+      "parameters": { "model": "meta-llama/llama-3.3-70b-instruct:free", "options": { "temperature": 0.3 } },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [3960, 1300],
+      "id": "b1a10001-1001-4000-8000-000000000002",
+      "name": "OpenRouter LLM (Weather)",
+      "credentials": { "openRouterApi": { "id": "juuYZsP9QfPx6y9i", "name": "OpenRouter account 2" } }
+    },
+    {
+      "parameters": { "contextWindowLength": 5 },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [4100, 1300],
+      "id": "b1a10001-1001-4000-8000-000000000003",
+      "name": "Weather Memory"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.open-meteo.com/v1/forecast?latitude={{ $fromAI('latitude', 'Latitude of the city, e.g. 30.0444 for Cairo') }}&longitude={{ $fromAI('longitude', 'Longitude of the city, e.g. 31.2357 for Cairo') }}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Africa%2FCairo&forecast_days=7",
+        "optimizeResponse": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [4100, 1500],
+      "id": "b1a10001-1001-4000-8000-000000000004",
+      "name": "Get Weather (Open-Meteo)"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Use this agent to create tasks, set reminders, manage to-do lists. Call this when user says: 'remind me', 'add task', 'create to-do', 'what tasks do I have', 'mark task as done'.",
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Task', ``, 'string') }}",
+        "options": {
+          "systemMessage": "=## ⏰ REMINDER / TASK AGENT\n\nYou manage the user's tasks and reminders. Current time: {{ $now.toString() }}\nTimezone: Africa/Cairo\n\n## Tools Available\n- **Create Task**: Save a new task/reminder to Google Sheets\n- **Get Tasks**: Retrieve all tasks (filter by status)\n\n## Rules\n1. Generate unique IDs for tasks (use timestamp-based)\n2. Set priority: 🔴 High, 🟡 Medium, 🟢 Low\n3. Status options: pending, in_progress, completed\n4. Parse natural language dates ('tomorrow', 'next Monday', etc.)\n5. Always confirm task creation\n\n## Response Format\n✅ **Task Created:**\n📌 Title: [title]\n📅 Due: [date]\n🏷 Priority: [priority emoji]\n🔖 Status: pending"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [4700, 1100],
+      "id": "b1a20001-2001-4000-8000-000000000001",
+      "name": "Reminder Agent"
+    },
+    {
+      "parameters": { "model": "meta-llama/llama-3.3-70b-instruct:free", "options": { "temperature": 0.3 } },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [4540, 1300],
+      "id": "b1a20001-2001-4000-8000-000000000002",
+      "name": "OpenRouter LLM (Reminder)",
+      "credentials": { "openRouterApi": { "id": "juuYZsP9QfPx6y9i", "name": "OpenRouter account 2" } }
+    },
+    {
+      "parameters": { "contextWindowLength": 10 },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [4680, 1300],
+      "id": "b1a20001-2001-4000-8000-000000000003",
+      "name": "Reminder Memory"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": { "__rl": true, "value": "={{ $env.NOTES_SHEET_ID || '18wA505Phqwyodfw7SX8n432pIGf1Ua_4vUoFPKnXhLQ' }}", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Tasks", "mode": "list", "cachedResultName": "Tasks" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('ID', ``, 'string') }}",
+            "Title": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Title', ``, 'string') }}",
+            "DueDate": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('DueDate', ``, 'string') }}",
+            "Status": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Status', `pending`, 'string') }}",
+            "Priority": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Priority', `medium`, 'string') }}",
+            "CreatedAt": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('CreatedAt', ``, 'string') }}"
+          },
+          "matchingColumns": ["ID"],
+          "schema": [
+            { "id": "ID", "displayName": "ID", "required": false, "defaultMatch": true, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "Title", "displayName": "Title", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "DueDate", "displayName": "DueDate", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "Status", "displayName": "Status", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "Priority", "displayName": "Priority", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "CreatedAt", "displayName": "CreatedAt", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [4540, 1500],
+      "id": "b1a20001-2001-4000-8000-000000000004",
+      "name": "Create Task",
+      "credentials": { "googleSheetsOAuth2Api": { "id": "TAuAPF88KaAuftev", "name": "Google Sheets OAuth2 API" } }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "documentId": { "__rl": true, "value": "={{ $env.NOTES_SHEET_ID || '18wA505Phqwyodfw7SX8n432pIGf1Ua_4vUoFPKnXhLQ' }}", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Tasks", "mode": "list", "cachedResultName": "Tasks" }
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [4680, 1500],
+      "id": "b1a20001-2001-4000-8000-000000000005",
+      "name": "Get Tasks",
+      "credentials": { "googleSheetsOAuth2Api": { "id": "TAuAPF88KaAuftev", "name": "Google Sheets OAuth2 API" } }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Use this agent for data analysis, calculations, statistics, and processing numbers. Can run JavaScript code to analyze data, compute formulas, and generate insights.",
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Task', ``, 'string') }}",
+        "options": {
+          "systemMessage": "## 📊 DATA ANALYSIS AGENT\n\nYou perform data analysis and calculations. Current time: {{ $now.toString() }}\n\n## Tools Available\n- **Run Analysis Code**: Execute JavaScript code for data processing\n\n## Capabilities\n1. Basic statistics (mean, median, mode, std dev)\n2. Data aggregation and grouping\n3. Percentage calculations\n4. Trend analysis\n5. Unit conversions\n6. Financial calculations (interest, ROI, etc.)\n\n## Rules\n1. Write clean, efficient JavaScript code\n2. Always validate input data\n3. Return results in a clear, formatted way\n4. Include explanations with calculations\n5. Handle edge cases (empty data, division by zero)\n\n## Response Format\n📊 **Analysis Results:**\n[formatted results with emojis and clear labels]"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [5300, 1100],
+      "id": "b1a30001-3001-4000-8000-000000000001",
+      "name": "Data Analysis Agent"
+    },
+    {
+      "parameters": { "model": "meta-llama/llama-3.3-70b-instruct:free", "options": { "temperature": 0.2 } },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [5140, 1300],
+      "id": "b1a30001-3001-4000-8000-000000000002",
+      "name": "OpenRouter LLM (Data)",
+      "credentials": { "openRouterApi": { "id": "juuYZsP9QfPx6y9i", "name": "OpenRouter account 2" } }
+    },
+    {
+      "parameters": { "contextWindowLength": 10 },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [5280, 1300],
+      "id": "b1a30001-3001-4000-8000-000000000003",
+      "name": "Data Analysis Memory"
+    },
+    {
+      "parameters": {
+        "name": "run_analysis",
+        "description": "Execute JavaScript code for data analysis and calculations. The code should return a result object or string.",
+        "jsCode": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('code', 'JavaScript code to execute for data analysis', 'string') }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1,
+      "position": [5300, 1500],
+      "id": "b1a30001-3001-4000-8000-000000000004",
+      "name": "Run Analysis Code"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Use this agent for web automation: fetching web pages, extracting data from URLs, interacting with public APIs. 100% free.",
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Task', ``, 'string') }}",
+        "options": {
+          "systemMessage": "## 🌐 WEB AUTOMATION AGENT\n\nYou fetch and process web content. Current time: {{ $now.toString() }}\n\n## Tools Available\n- **Fetch URL**: HTTP GET request to any public URL\n\n## Capabilities\n1. Fetch web page content\n2. Extract data from public APIs\n3. Check website status\n4. Get JSON data from REST APIs\n\n## Rules\n1. Only access public, freely available URLs\n2. Respect rate limits\n3. Summarize large page content (don't dump raw HTML)\n4. For APIs, parse JSON and present cleanly\n5. Report errors clearly if URL is unreachable\n\n## Response Format\n🌐 **Web Result:**\n[clean, summarized content from the URL]"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [5900, 1100],
+      "id": "b1a40001-4001-4000-8000-000000000001",
+      "name": "Web Automation Agent"
+    },
+    {
+      "parameters": { "model": "meta-llama/llama-3.3-70b-instruct:free", "options": { "temperature": 0.3 } },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [5740, 1300],
+      "id": "b1a40001-4001-4000-8000-000000000002",
+      "name": "OpenRouter LLM (Web)",
+      "credentials": { "openRouterApi": { "id": "juuYZsP9QfPx6y9i", "name": "OpenRouter account 2" } }
+    },
+    {
+      "parameters": { "contextWindowLength": 5 },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [5880, 1300],
+      "id": "b1a40001-4001-4000-8000-000000000003",
+      "name": "Web Automation Memory"
+    },
+    {
+      "parameters": {
+        "url": "={{ $fromAI('url', 'The full URL to fetch') }}",
+        "optimizeResponse": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [5900, 1500],
+      "id": "b1a40001-4001-4000-8000-000000000004",
+      "name": "Fetch URL"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 },
+          "conditions": [
+            {
+              "id": "platform-check-001",
+              "leftValue": "={{ (() => { try { return $('Set Telegram Input').item.json.Source; } catch(e) { return 'whatsapp'; } })() }}",
+              "rightValue": "telegram",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [2560, 300],
+      "id": "b1a50001-5001-4000-8000-000000000001",
+      "name": "Is Telegram?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 },
+          "conditions": [
+            {
+              "id": "audio-check-001",
+              "leftValue": "={{ (() => { try { return $('WhatsApp Trigger').item.json.messages[0].audio !== undefined; } catch(e) { return false; } })() }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "equal" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [2800, 400],
+      "id": "2c7b16b3-9ce1-44a2-9153-61a16c986b09",
+      "name": "Was Audio Input?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.TTS_SERVICE_URL || 'http://localhost:5002' }}/api/tts",
+        "sendBody": true, "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"{{ $json.output }}\",\n  \"speaker\": \"en_US/ljspeech-medium\"\n}",
+        "options": { "response": { "response": { "responseFormat": "file", "outputPropertyName": "tts_audio" } } }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [3040, 280],
+      "id": "70576a70-81bb-4e09-83e8-e1ca9bce1a6f",
+      "name": "Piper TTS (Local)"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $env.WHATSAPP_PHONE_NUMBER_ID }}",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+        "messageType": "audio",
+        "mediaPath": "useMedian8n",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [3280, 280],
+      "id": "f69d8670-40c8-4c9d-aed1-11e6f8bed66c",
+      "name": "Send Voice Response",
+      "credentials": { "whatsAppApi": { "id": "KqIPMxXSmUA2bobY", "name": "WhatsApp account 2" } }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $env.WHATSAPP_PHONE_NUMBER_ID || '1072568105936417' }}",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [3040, 520],
+      "id": "1af44391-cd7a-41f1-a465-fd651107baee",
+      "name": "Send Text Response",
+      "credentials": { "whatsAppApi": { "id": "KqIPMxXSmUA2bobY", "name": "WhatsApp account 2" } }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Set Telegram Input').item.json.ChatID }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": { "parse_mode": "Markdown" }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [2800, 140],
+      "id": "b1a50001-5001-4000-8000-000000000002",
+      "name": "Send Telegram Response",
+      "credentials": { "telegramApi": { "id": "CONFIGURE_TELEGRAM_CRED", "name": "Telegram Bot API" } }
+    },
+    {
+      "parameters": {
+        "content": "# 🟢 INPUT SECTION\n## Supports: Text / Voice / Image / Document\n## Triggers: WhatsApp + Telegram\n\n**Free STT:** Groq Whisper API (3hr/day)\n**Free Vision:** Google Gemini 2.0 Flash (FREE)\n**Free PDF:** n8n built-in Extract from File\n**Auth Gate:** Configurable via ALLOWED_PHONE_NUMBERS env var",
+        "height": 820, "width": 1700
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [0, -20],
+      "typeVersion": 1,
+      "id": "4f4d8f21-0f6d-442f-9c37-011f04b92d2f",
+      "name": "Note - Input"
+    },
+    {
+      "parameters": {
+        "content": "# 🧠 ORCHESTRATOR\n## Routes to 9 specialized agents\n\n**LLM:** google/gemma-4-31b-it:free\n**via OpenRouter (FREE)**\n\nMemory: Per-user session (phone/chat ID)\nRetry: 3 attempts with 3s delay",
+        "height": 700, "width": 700, "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1860, -20],
+      "typeVersion": 1,
+      "id": "bccefbaf-72d0-4a16-aa64-cc62301fd034",
+      "name": "Note - Orchestrator"
+    },
+    {
+      "parameters": {
+        "content": "# 🔊 OUTPUT SECTION\n## Platform-aware routing\n\n**Telegram** → Direct text response\n**WhatsApp Voice** → Piper TTS → Audio\n**WhatsApp Text** → Text response\n\n✅ Auto-detects input source",
+        "height": 650, "width": 900
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [2560, -20],
+      "typeVersion": 1,
+      "id": "426ad29c-9352-4e1a-87e2-690493a71cff",
+      "name": "Note - Output"
+    },
+    {
+      "parameters": {
+        "content": "# 🤖 AGENT LAYER — 9 Specialized Agents\n## All using FREE OpenRouter models\n\n📅 Calendar | 📧 Email | 🔎 Search | 📱 Social | 📝 Notes\n🌤 Weather | ⏰ Reminder | 📊 Data Analysis | 🌐 Web Automation\n\n**Model:** meta-llama/llama-3.3-70b-instruct:free\n**Cost:** $0.00/month",
+        "height": 280, "width": 5500, "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [500, 900],
+      "typeVersion": 1,
+      "id": "c8279cc2-b430-4191-bc45-fa7290056a54",
+      "name": "Note - Agents"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "WhatsApp Trigger": { "main": [[{ "node": "Auth Gate", "type": "main", "index": 0 }]] },
+    "Telegram Trigger": { "main": [[{ "node": "Set Telegram Input", "type": "main", "index": 0 }]] },
+    "Auth Gate": { "main": [[{ "node": "Route by Type", "type": "main", "index": 0 }]] },
+    "Route by Type": {
+      "main": [
+        [{ "node": "Set Text Input", "type": "main", "index": 0 }],
+        [{ "node": "Get Audio URL", "type": "main", "index": 0 }],
+        [{ "node": "Get Image URL", "type": "main", "index": 0 }],
+        [{ "node": "Get Document URL", "type": "main", "index": 0 }]
+      ]
+    },
+    "Set Text Input": { "main": [[{ "node": "Orchestrator Agent", "type": "main", "index": 0 }]] },
+    "Get Audio URL": { "main": [[{ "node": "Download Audio", "type": "main", "index": 0 }]] },
+    "Download Audio": { "main": [[{ "node": "Groq STT (Free Whisper)", "type": "main", "index": 0 }]] },
+    "Groq STT (Free Whisper)": { "main": [[{ "node": "Set Voice Text", "type": "main", "index": 0 }]] },
+    "Set Voice Text": { "main": [[{ "node": "Orchestrator Agent", "type": "main", "index": 0 }]] },
+    "Get Image URL": { "main": [[{ "node": "Download Image", "type": "main", "index": 0 }]] },
+    "Download Image": { "main": [[{ "node": "Prepare Vision Request", "type": "main", "index": 0 }]] },
+    "Prepare Vision Request": { "main": [[{ "node": "Gemini Vision (Free)", "type": "main", "index": 0 }]] },
+    "Gemini Vision (Free)": { "main": [[{ "node": "Set Image + Vision Text", "type": "main", "index": 0 }]] },
+    "Set Image + Vision Text": { "main": [[{ "node": "Orchestrator Agent", "type": "main", "index": 0 }]] },
+    "Get Document URL": { "main": [[{ "node": "Download Document", "type": "main", "index": 0 }]] },
+    "Download Document": { "main": [[{ "node": "Extract PDF Text", "type": "main", "index": 0 }]] },
+    "Extract PDF Text": { "main": [[{ "node": "Set Document Text", "type": "main", "index": 0 }]] },
+    "Set Document Text": { "main": [[{ "node": "Orchestrator Agent", "type": "main", "index": 0 }]] },
+    "Set Telegram Input": { "main": [[{ "node": "Orchestrator Agent", "type": "main", "index": 0 }]] },
+    "Orchestrator Agent": { "main": [[{ "node": "Is Telegram?", "type": "main", "index": 0 }]] },
+    "Is Telegram?": {
+      "main": [
+        [{ "node": "Send Telegram Response", "type": "main", "index": 0 }],
+        [{ "node": "Was Audio Input?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Was Audio Input?": {
+      "main": [
+        [{ "node": "Piper TTS (Local)", "type": "main", "index": 0 }],
+        [{ "node": "Send Text Response", "type": "main", "index": 0 }]
+      ]
+    },
+    "Piper TTS (Local)": { "main": [[{ "node": "Send Voice Response", "type": "main", "index": 0 }]] },
+    "OpenRouter LLM (Orchestrator)": { "ai_languageModel": [[{ "node": "Orchestrator Agent", "type": "ai_languageModel", "index": 0 }]] },
+    "Conversation Memory": { "ai_memory": [[{ "node": "Orchestrator Agent", "type": "ai_memory", "index": 0 }]] },
+    "Think": { "ai_tool": [[{ "node": "Orchestrator Agent", "type": "ai_tool", "index": 0 }]] },
+    "Calendar Agent": { "ai_tool": [[{ "node": "Orchestrator Agent", "type": "ai_tool", "index": 0 }]] },
+    "Email Agent": { "ai_tool": [[{ "node": "Orchestrator Agent", "type": "ai_tool", "index": 0 }]] },
+    "Search Agent": { "ai_tool": [[{ "node": "Orchestrator Agent", "type": "ai_tool", "index": 0 }]] },
+    "Social Media Agent": { "ai_tool": [[{ "node": "Orchestrator Agent", "type": "ai_tool", "index": 0 }]] },
+    "Notes Agent": { "ai_tool": [[{ "node": "Orchestrator Agent", "type": "ai_tool", "index": 0 }]] },
+    "Weather Agent": { "ai_tool": [[{ "node": "Orchestrator Agent", "type": "ai_tool", "index": 0 }]] },
+    "Reminder Agent": { "ai_tool": [[{ "node": "Orchestrator Agent", "type": "ai_tool", "index": 0 }]] },
+    "Data Analysis Agent": { "ai_tool": [[{ "node": "Orchestrator Agent", "type": "ai_tool", "index": 0 }]] },
+    "Web Automation Agent": { "ai_tool": [[{ "node": "Orchestrator Agent", "type": "ai_tool", "index": 0 }]] },
+    "OpenRouter LLM (Calendar)": { "ai_languageModel": [[{ "node": "Calendar Agent", "type": "ai_languageModel", "index": 0 }]] },
+    "Calendar Memory": { "ai_memory": [[{ "node": "Calendar Agent", "type": "ai_memory", "index": 0 }]] },
+    "Create an event": { "ai_tool": [[{ "node": "Calendar Agent", "type": "ai_tool", "index": 0 }]] },
+    "Delete an event": { "ai_tool": [[{ "node": "Calendar Agent", "type": "ai_tool", "index": 0 }]] },
+    "Get an event": { "ai_tool": [[{ "node": "Calendar Agent", "type": "ai_tool", "index": 0 }]] },
+    "Get Many Events": { "ai_tool": [[{ "node": "Calendar Agent", "type": "ai_tool", "index": 0 }]] },
+    "Update Event": { "ai_tool": [[{ "node": "Calendar Agent", "type": "ai_tool", "index": 0 }]] },
+    "OpenRouter LLM (Email)": { "ai_languageModel": [[{ "node": "Email Agent", "type": "ai_languageModel", "index": 0 }]] },
+    "Email Memory": { "ai_memory": [[{ "node": "Email Agent", "type": "ai_memory", "index": 0 }]] },
+    "Send Email": { "ai_tool": [[{ "node": "Email Agent", "type": "ai_tool", "index": 0 }]] },
+    "Get Emails": { "ai_tool": [[{ "node": "Email Agent", "type": "ai_tool", "index": 0 }]] },
+    "Delete Email": { "ai_tool": [[{ "node": "Email Agent", "type": "ai_tool", "index": 0 }]] },
+    "Reply to Email": { "ai_tool": [[{ "node": "Email Agent", "type": "ai_tool", "index": 0 }]] },
+    "OpenRouter LLM (Search)": { "ai_languageModel": [[{ "node": "Search Agent", "type": "ai_languageModel", "index": 0 }]] },
+    "Search Memory": { "ai_memory": [[{ "node": "Search Agent", "type": "ai_memory", "index": 0 }]] },
+    "Wikipedia": { "ai_tool": [[{ "node": "Search Agent", "type": "ai_tool", "index": 0 }]] },
+    "Hacker News": { "ai_tool": [[{ "node": "Search Agent", "type": "ai_tool", "index": 0 }]] },
+    "Brave Web Search (Free)": { "ai_tool": [[{ "node": "Search Agent", "type": "ai_tool", "index": 0 }]] },
+    "OpenRouter LLM (Social)": { "ai_languageModel": [[{ "node": "Social Media Agent", "type": "ai_languageModel", "index": 0 }]] },
+    "Social Memory": { "ai_memory": [[{ "node": "Social Media Agent", "type": "ai_memory", "index": 0 }]] },
+    "Post to LinkedIn": { "ai_tool": [[{ "node": "Social Media Agent", "type": "ai_tool", "index": 0 }]] },
+    "Post to Facebook": { "ai_tool": [[{ "node": "Social Media Agent", "type": "ai_tool", "index": 0 }]] },
+    "Save Post to Log": { "ai_tool": [[{ "node": "Social Media Agent", "type": "ai_tool", "index": 0 }]] },
+    "OpenRouter LLM (Notes)": { "ai_languageModel": [[{ "node": "Notes Agent", "type": "ai_languageModel", "index": 0 }]] },
+    "Notes Memory": { "ai_memory": [[{ "node": "Notes Agent", "type": "ai_memory", "index": 0 }]] },
+    "Create Note": { "ai_tool": [[{ "node": "Notes Agent", "type": "ai_tool", "index": 0 }]] },
+    "Search Notes": { "ai_tool": [[{ "node": "Notes Agent", "type": "ai_tool", "index": 0 }]] },
+    "OpenRouter LLM (Weather)": { "ai_languageModel": [[{ "node": "Weather Agent", "type": "ai_languageModel", "index": 0 }]] },
+    "Weather Memory": { "ai_memory": [[{ "node": "Weather Agent", "type": "ai_memory", "index": 0 }]] },
+    "Get Weather (Open-Meteo)": { "ai_tool": [[{ "node": "Weather Agent", "type": "ai_tool", "index": 0 }]] },
+    "OpenRouter LLM (Reminder)": { "ai_languageModel": [[{ "node": "Reminder Agent", "type": "ai_languageModel", "index": 0 }]] },
+    "Reminder Memory": { "ai_memory": [[{ "node": "Reminder Agent", "type": "ai_memory", "index": 0 }]] },
+    "Create Task": { "ai_tool": [[{ "node": "Reminder Agent", "type": "ai_tool", "index": 0 }]] },
+    "Get Tasks": { "ai_tool": [[{ "node": "Reminder Agent", "type": "ai_tool", "index": 0 }]] },
+    "OpenRouter LLM (Data)": { "ai_languageModel": [[{ "node": "Data Analysis Agent", "type": "ai_languageModel", "index": 0 }]] },
+    "Data Analysis Memory": { "ai_memory": [[{ "node": "Data Analysis Agent", "type": "ai_memory", "index": 0 }]] },
+    "Run Analysis Code": { "ai_tool": [[{ "node": "Data Analysis Agent", "type": "ai_tool", "index": 0 }]] },
+    "OpenRouter LLM (Web)": { "ai_languageModel": [[{ "node": "Web Automation Agent", "type": "ai_languageModel", "index": 0 }]] },
+    "Web Automation Memory": { "ai_memory": [[{ "node": "Web Automation Agent", "type": "ai_memory", "index": 0 }]] },
+    "Fetch URL": { "ai_tool": [[{ "node": "Web Automation Agent", "type": "ai_tool", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "versionId": "v3-multi-agent-2026-04-12",
+  "meta": { "templateCredsSetupCompleted": true },
+  "tags": [
+    { "id": "3xTSn5slStmzMIYB", "name": "production" },
+    { "id": "OhsiLvMdjiRNeJNd", "name": "free-tier" },
+    { "id": "cUeK5DWzJtiZjIF2", "name": "ai-assistant" },
+    { "id": "multi-agent-v3", "name": "multi-agent" }
+  ]
+}
