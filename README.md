@@ -1,24 +1,3 @@
-<p align="center">
-  <img src="./assets/conceptual_workflow.png" width="100%" alt="AI Personal Assistant Banner">
-</p>
-
-<h1 align="center">🤖 AI Personal Assistant — Multi-Agent System v3</h1>
-
-<p align="center">
-  <strong>A production-ready, modular multi-agent system powered by n8n</strong><br>
-  WhatsApp + Telegram | 9 Specialized Agents | 100% FREE Forever
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/Cost-$0%2Fmonth-brightgreen?style=for-the-badge" alt="Cost">
-  <img src="https://img.shields.io/badge/Agents-9-blue?style=for-the-badge" alt="Agents">
-  <img src="https://img.shields.io/badge/n8n-Powered-orange?style=for-the-badge" alt="n8n">
-  <img src="https://img.shields.io/badge/LLM-OpenRouter%20Free-purple?style=for-the-badge" alt="LLM">
-  <img src="https://img.shields.io/badge/Privacy-Local%20TTS-red?style=for-the-badge" alt="Privacy">
-</p>
-
----
-
 ## 🌟 Overview
 
 Transform your messaging apps into a **Personal Command Center**. This advanced AI system orchestrates specialized agents to handle your digital life — from scheduling meetings and analyzing data to managing emails and creative social media posting.
