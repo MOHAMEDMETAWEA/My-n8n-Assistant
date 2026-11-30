@@ -17,7 +17,7 @@ The system uses a **Central Orchestrator** pattern. Every request is analyzed fo
 
 ### ⚙️ n8n Implementation (Deep Dive)
 
-Below is the actual production workflow logic. It handles authentication, multi-platform normalization, multi-modal processing (Voice/Image/Doc), and intelligent routing.
+Below is the workflow as exported in this repo (a working prototype; no production usage figures are published). It handles authentication, multi-platform normalization, multi-modal processing (Voice/Image/Doc), and intelligent routing.
 
 ![n8n Workflow Snapshot](./assets/n8n_workflow.png)
 
@@ -84,7 +84,7 @@ By moving from paid APIs to a strategic free-tier stack, this system achieves pr
 | **Voice/STT** | $15+ / mo |**$0** (Groq)       | 100%                |         |
 | **Vision**    | $10+ / mo |**$0** (Gemini)     | 100%                |         |
 | **Search**    | $10 / mo |**$0** (Brave)       | 100%                |         |
-| **Total**     | ~$75 / mo |**$0**              | **$900/year** |         |
+| **Total**     | ~$75 / mo |**$0**              | **about $900/year (estimate)** |         |
 
 ---
 
